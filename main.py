@@ -19,20 +19,26 @@ try:
             print("Failed to grab frame")
             break
 
-        frame = cv2.flip(frame, 1)
-
         count += 1
         if count % frame_skip != 0:
             continue
 
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        frame = cv2.flip(frame, 1)
 
-        h, w = gray.shape
+        h, w, _ = frame.shape
         new_w = 320
         new_h = int(h / w * new_w / 2)
-        gray_small = cv2.resize(gray, (new_w, new_h))
-        indices = (gray_small * scale).astype(int)
-        ascii_frame = "\n".join(["".join([ascii_chars[i] for i in row]) for row in indices])
-        print("\033[H" + "\033[32m" + ascii_frame + "\033[0m")
+        frame_small = cv2.resize(frame, (new_w, new_h))
+
+        rows = []
+        for row in frame_small:
+            line = ""
+            for b, g, r in row:
+                line += f"\033[38;2;{r};{g};{b}m█\033[0m"
+            rows.append(line)
+    
+        ascii_frame = "\n".join(rows)
+        print("\033[2J\033[H" + ascii_frame)
 except KeyboardInterrupt:
     cap.release()
+    cv2.destroyAllWindows()
